@@ -41,7 +41,7 @@
         const boards: Array<[EntryHash, BoardState]> = Array.from(all.entries()).map(([hash, b]) => [hash, b.latestState])
         const results = searchBoards(boards, text, 0)
         foundBoards = results
-            .filter((r) => r.inTitle || r.inDescription)
+            .filter((r) => r.inTitle || r.inDescription || r.inGroup)
             .map((r) => ({hash: r.hash, state: r.state}))
         foundStickies = results.flatMap((r) =>
             r.stickies.map((s) => ({hash: r.hash, state: r.state, sticky: s.sticky, text: s.text})))
