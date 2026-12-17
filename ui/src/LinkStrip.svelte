@@ -126,7 +126,7 @@
 
   {#if onChange}
     <button class="chip add" title="Add a link" aria-label="Add a link" on:click|stopPropagation={add}>
-      <SvgIcon icon="link" size={size == "small" ? "12px" : "14px"} /><span class="plus">+</span>
+      <SvgIcon icon="addAsset" size={size == "small" ? "16px" : "20px"} />
     </button>
   {/if}
 
@@ -166,16 +166,17 @@
     display: inline-flex;
     align-items: center;
     max-width: 180px;
-    height: 24px;
+    height: 30px;
     border: 1px solid rgba(86, 94, 109, .2);
-    border-radius: 12px;
+    border-radius: 15px;
     background: rgba(255, 255, 255, .8);
-    font-size: 12px;
+    font-size: 13px;
     color: #333;
     overflow: hidden;
   }
   .small .chip {
-    height: 20px;
+    height: 22px;
+    border-radius: 11px;
     font-size: 11px;
     max-width: 150px;
   }
@@ -222,8 +223,8 @@
     text-overflow: ellipsis;
   }
   .icon {
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    height: 16px;
     flex-shrink: 0;
   }
   .remove {
@@ -241,21 +242,26 @@
   .remove:hover {
     color: #c00;
   }
-  .more, .add {
-    padding: 0 8px;
-    gap: 2px;
+  .more {
+    padding: 0 10px;
   }
   .add {
-    opacity: .7;
+    justify-content: center;
+    width: 30px;
+    padding: 0;
+    opacity: .8;
+  }
+  .small .add {
+    width: 22px;
+  }
+  .add :global(.icon) {
+    display: flex;
   }
   .add:hover, .more:hover, .open:not(:disabled):hover {
     background: rgba(0, 0, 0, .05);
   }
   .add:hover {
     opacity: 1;
-  }
-  .plus {
-    font-weight: bold;
   }
   .divider {
     margin: 0 2px 0 6px;

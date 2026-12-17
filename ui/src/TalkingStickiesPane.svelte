@@ -358,7 +358,7 @@
       </div>
       {#if store.weaveClient}
         <div style="display:flex;align-items:center;margin-left:10px;">
-          <button title="Add Board to Pocket" class="attachment-button" style="margin-left:10px;margin-right:10px;" on:click={()=>copyWalToPocket()} >
+          <button title="Add Board to Pocket" class="attachment-button" style="margin-right:4px;" on:click={()=>copyWalToPocket()} >
             <SvgIcon icon="addToPocket" size="20px"/>
           </button>
           <LinkStrip links={$state.props.attachments ?? []} boundTo={$state.boundTo ?? []}
@@ -883,16 +883,19 @@
   margin-top: 10px;
 }
 :global(.attachment-button) {
-    width: 35px;
-    height: 35px;
-    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
     border-radius: 50%;
-    border: 1px solid rgba(235, 235, 238, 1.0);
-    background-color: rgba(255,255,255,.8);    
-    box-shadow: 0 4px 5px rgba(0,0,0,.2);
+    border: 1px solid rgba(86, 94, 109, .2);
+    background-color: rgba(255,255,255,.8);
+    cursor: pointer;
   }
 :global(.attachment-button:hover) {
-    transform: scale(1.25);
+    background-color: rgba(0,0,0,.05);
   }
 
 :global(.attachment-group:active) {
