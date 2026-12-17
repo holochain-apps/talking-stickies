@@ -147,14 +147,18 @@
       <div class="control-group-title">
         Voting Types
       </div>
-      <sl-dialog label="Choose Emoji" bind:this={emojiDialog}>
+      <sl-dialog label="Choose Emoji" bind:this={emojiDialog}
+        on:sl-after-hide={(e) => { if (e.target === emojiDialog) showEmojiPicker = undefined }}>
+          <!-- Only while choosing: the new-board and edit-board dialogs each hold an editor, and
+               two pickers at once close each other's emoji database. -->
+          {#if showEmojiPicker !== undefined}
           <emoji-picker on:emoji-click={(e)=>  {
             voteTypes[showEmojiPicker].emoji = e.detail.unicode
-            console.log(e.detail)
             showEmojiPicker = undefined
             emojiDialog.hide()
           }
           }></emoji-picker>
+          {/if}
     
       </sl-dialog>
       <DragDropList

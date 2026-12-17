@@ -73,9 +73,10 @@ export default defineConfig({
       name: 'TalkingStickies Hot Reload',
       subtitle: 'TalkingStickies',
       description: 'talk it!',
+      // An https icon: Moss dev mode shows a filesystem icon as a file:// URL, which its pages may not load.
       icon: {
-        type: 'filesystem',
-        path: './we_dev/talking-stickies_icon.png',
+        type: 'https',
+        url: 'https://raw.githubusercontent.com/holochain-apps/talking-stickies/main/we_dev/talking-stickies_icon.png',
       },
       source: {
         type: 'localhost',

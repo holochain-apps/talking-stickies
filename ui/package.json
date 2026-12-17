@@ -29,7 +29,7 @@
     "sanitize-filename": "1.6.3",
     "@shoelace-style/shoelace": "^2.12",
     "svelte-awesome-color-picker": "2.4.6",
-    "emoji-picker-element": "1.21.0",
+    "emoji-picker-element": "1.30.2",
     "javascript-time-ago": "2.3.7",
     "@types/javascript-time-ago": "^2.0.3",
     "svelte-bricks": "0.2.1"
