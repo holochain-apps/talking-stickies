@@ -105,9 +105,9 @@
 
 <svelte:window on:click={clickOutside} />
 
-<div class="strip {size}" bind:this={stripElem}>
+<div class="strip {size}" class:tray={!!onChange} bind:this={stripElem}>
   {#if onChange && addAt == "start"}
-    <button class="chip add" title="Add asset" aria-label="Add asset" on:click|stopPropagation={add}>
+    <button class="chip add {addAt}" title="Add asset" aria-label="Add asset" on:click|stopPropagation={add}>
       <SvgIcon icon="addAsset" size={size == "small" ? "16px" : "20px"} />
     </button>
   {/if}
@@ -145,7 +145,7 @@
   {/each}
 
   {#if onChange && addAt == "end"}
-    <button class="chip add" title="Add asset" aria-label="Add asset" on:click|stopPropagation={add}>
+    <button class="chip add {addAt}" title="Add asset" aria-label="Add asset" on:click|stopPropagation={add}>
       <SvgIcon icon="addAsset" size={size == "small" ? "16px" : "20px"} />
     </button>
   {/if}
@@ -184,6 +184,50 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 4px;
+  }
+  /* An editable strip is one tray: the add button is its cap, and the assets it added sit inside. */
+  .strip.tray {
+    box-sizing: border-box;
+    min-height: 30px;
+    padding: 2px;
+    gap: 3px;
+    border: 1px solid rgba(86, 94, 109, .2);
+    border-radius: 15px;
+    background: rgba(255, 255, 255, .8);
+  }
+  .small.tray {
+    min-height: 24px;
+    border-radius: 12px;
+  }
+  .tray .chip {
+    height: 24px;
+    border-color: transparent;
+    border-radius: 12px;
+    background: rgba(86, 94, 109, .08);
+  }
+  .small.tray .chip {
+    height: 18px;
+    border-radius: 9px;
+  }
+  .tray .chip.bound, .tray .chip.unavailable {
+    border-color: rgba(86, 94, 109, .3);
+    background: transparent;
+  }
+  .tray .chip.add {
+    width: 30px;
+    background: transparent;
+    border-radius: 0;
+  }
+  .small.tray .chip.add {
+    width: 24px;
+  }
+  .tray .chip.add.start {
+    border-right: 1px solid rgba(86, 94, 109, .2);
+    padding-right: 2px;
+  }
+  .tray .chip.add.end {
+    border-left: 1px solid rgba(86, 94, 109, .2);
+    padding-left: 2px;
   }
   .chip {
     display: inline-flex;
