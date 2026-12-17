@@ -2,7 +2,7 @@
   import type { AssetLocationAndInfo } from "@theweave/api";
 
   // Asset info by WAL URL, shared by every strip so chips do not refetch on each render.
-  type LinkInfo = AssetLocationAndInfo & { toolName?: string }
+  type LinkInfo = AssetLocationAndInfo & { toolName?: string, toolIcon?: string }
   const infoCache = new Map<string, Promise<LinkInfo | undefined>>()
 </script>
 
@@ -13,6 +13,8 @@
   import type { WALUrl } from "./util";
   import { addLink, removeLink, restoreLink } from "./links";
   import SvgIcon from "./SvgIcon.svelte";
+  import LinkTip from "./LinkTip.svelte";
+  import "@shoelace-style/shoelace/dist/components/tooltip/tooltip.js";
 
   const { getStore }: any = getContext("store");
   const store: TalkingStickiesStore = getStore();
@@ -44,7 +46,7 @@
         const location = await store.weaveClient.assets.assetInfo(weaveUrlToWAL(url))
         if (!location) return undefined
         const tool = await store.weaveClient.appletInfo(location.appletHash).catch(() => undefined)
-        return { ...location, toolName: tool?.appletName }
+        return { ...location, toolName: tool?.appletName, toolIcon: tool?.appletIcon }
       })().catch(() => undefined)
       infoCache.set(url, info)
     }
@@ -89,12 +91,6 @@
     clearTimeout(removedTimer)
   }
 
-  const hoverText = (info: LinkInfo | undefined, openError: string | undefined) => {
-    if (!info) return "This item cannot be found. It may have been deleted, or its tool is not installed."
-    if (openError) return `Cannot open ${info.assetInfo.name}: ${openError}`
-    return info.toolName ? `Open ${info.assetInfo.name} in ${info.toolName}` : `Open ${info.assetInfo.name}`
-  }
-
   const clickOutside = (e: MouseEvent) => {
     if (showAll && stripElem && !e.composedPath().includes(stripElem)) showAll = false
   }
@@ -113,9 +109,10 @@
       {#await infoOf(url)}
         <span class="chip loading">…</span>
       {:then info}
+        <sl-tooltip hoist placement="bottom">
+        <div slot="content"><LinkTip name={info?.assetInfo.name} toolName={info?.toolName} toolIcon={info?.toolIcon} error={unavailable[url]} /></div>
         <span class="chip" class:bound={group.bound} class:highlighted={highlighted === url}
-          class:unavailable={!info || unavailable[url]}
-          title={hoverText(info, unavailable[url])}>
+          class:unavailable={!info || unavailable[url]}>
           <button class="open" on:click|stopPropagation={() => open(url)} disabled={!info}>
             {#if info}
               <img class="icon" src={info.assetInfo.icon_src} alt="" />
@@ -129,6 +126,7 @@
               on:click|stopPropagation={() => remove(url)}>×</button>
           {/if}
         </span>
+        </sl-tooltip>
       {/await}
     {/each}
     {#if !group.bound && hiddenCount > 0}
@@ -146,7 +144,9 @@
     <div class="popover">
       {#each links as url}
         {#await infoOf(url) then info}
-          <div class="row" class:unavailable={!info} title={hoverText(info, unavailable[url])}>
+          <sl-tooltip hoist placement="right">
+          <div slot="content"><LinkTip name={info?.assetInfo.name} toolName={info?.toolName} toolIcon={info?.toolIcon} error={unavailable[url]} /></div>
+          <div class="row" class:unavailable={!info}>
             <button class="open" on:click|stopPropagation={() => open(url)} disabled={!info}>
               {#if info}<img class="icon" src={info.assetInfo.icon_src} alt="" />{/if}
               <span class="name">{info ? info.assetInfo.name : "Unavailable"}</span>
@@ -156,6 +156,7 @@
                 on:click|stopPropagation={() => remove(url)}>×</button>
             {/if}
           </div>
+          </sl-tooltip>
         {/await}
       {/each}
     </div>
