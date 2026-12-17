@@ -2,7 +2,8 @@
     import Toolbar from './Toolbar.svelte'
     import TalkingStickiesPane from './TalkingStickiesPane.svelte'
     import { TalkingStickiesStore } from './store'
-    import { setContext } from 'svelte';
+    import { onDestroy, setContext } from 'svelte';
+    import { setMainBoardList } from './boardSource';
     import type { AppClient } from '@holochain/client';
     import type { SynStore } from '@holochain-syn/store';
     import type { ProfilesStore } from "@holochain-open-dev/profiles";
@@ -21,6 +22,8 @@
         roleName,
       );
     let synStore: SynStore = store.synStore
+    setMainBoardList(store.boardList, roleName)
+    onDestroy(() => setMainBoardList(undefined))
 
 
     $: activeBoardHash = store.boardList.activeBoardHash
