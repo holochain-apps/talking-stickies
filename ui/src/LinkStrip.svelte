@@ -1,0 +1,306 @@
+<script context="module" lang="ts">
+  import type { AssetLocationAndInfo } from "@theweave/api";
+
+  // Asset info by WAL URL, shared by every strip so chips do not refetch on each render.
+  const infoCache = new Map<string, Promise<AssetLocationAndInfo | undefined>>()
+</script>
+
+<script lang="ts">
+  import { getContext, onDestroy } from "svelte";
+  import { weaveUrlFromWal, weaveUrlToWAL } from "@theweave/api";
+  import type { TalkingStickiesStore } from "./store";
+  import type { WALUrl } from "./util";
+  import { addLink, removeLink, restoreLink } from "./links";
+  import SvgIcon from "./SvgIcon.svelte";
+
+  const { getStore }: any = getContext("store");
+  const store: TalkingStickiesStore = getStore();
+
+  /** The links to show. */
+  export let links: Array<WALUrl> = []
+  /** Links that Moss manages, shown read-only after a divider. */
+  export let boundTo: Array<WALUrl> = []
+  /** Called with the new list when the user adds, removes or restores a link. Leave out for a read-only strip. */
+  export let onChange: ((links: Array<WALUrl>) => void) | undefined = undefined
+  /** How many chips to show before the rest go into a "+N" popover. */
+  export let maxVisible = Infinity
+  export let size: "small" | "medium" = "medium"
+
+  let highlighted: WALUrl | undefined
+  let unavailable: { [url: string]: string } = {}
+  let removed: { url: WALUrl, index: number } | undefined
+  let removedTimer: ReturnType<typeof setTimeout> | undefined
+  let showAll = false
+  let stripElem: HTMLElement
+
+  $: visible = links.slice(0, maxVisible)
+  $: hiddenCount = links.length - visible.length
+
+  const infoOf = (url: WALUrl) => {
+    let info = infoCache.get(url)
+    if (!info) {
+      info = store.weaveClient.assets.assetInfo(weaveUrlToWAL(url)).catch(() => undefined)
+      infoCache.set(url, info)
+    }
+    return info
+  }
+
+  const open = async (url: WALUrl) => {
+    showAll = false
+    try {
+      await store.weaveClient.openAsset(weaveUrlToWAL(url))
+    } catch (e) {
+      unavailable = { ...unavailable, [url]: `${e}` }
+    }
+  }
+
+  const add = async () => {
+    const wal = await store.weaveClient.assets.userSelectAsset()
+    if (!wal) return
+    const url = weaveUrlFromWal(wal)
+    const next = addLink(links, url)
+    if (next === links) {
+      highlighted = url
+      setTimeout(() => { if (highlighted === url) highlighted = undefined }, 1500)
+      return
+    }
+    onChange?.(next)
+  }
+
+  const remove = (url: WALUrl) => {
+    const index = links.indexOf(url)
+    if (index < 0) return
+    onChange?.(removeLink(links, index))
+    removed = { url, index }
+    clearTimeout(removedTimer)
+    removedTimer = setTimeout(() => { removed = undefined }, 6000)
+  }
+
+  const undo = () => {
+    if (!removed) return
+    onChange?.(restoreLink(links, removed.url, removed.index))
+    removed = undefined
+    clearTimeout(removedTimer)
+  }
+
+  const clickOutside = (e: MouseEvent) => {
+    if (showAll && stripElem && !e.composedPath().includes(stripElem)) showAll = false
+  }
+
+  onDestroy(() => clearTimeout(removedTimer))
+</script>
+
+<svelte:window on:click={clickOutside} />
+
+<div class="strip {size}" bind:this={stripElem}>
+  {#each [{ urls: visible, editable: !!onChange, bound: false }, { urls: boundTo, editable: false, bound: true }] as group}
+    {#if group.bound && boundTo.length > 0}
+      <span class="divider" title="Bound to by Moss">Bound to</span>
+    {/if}
+    {#each group.urls as url}
+      {#await infoOf(url)}
+        <span class="chip loading">…</span>
+      {:then info}
+        <span class="chip" class:bound={group.bound} class:highlighted={highlighted === url}
+          class:unavailable={!info || unavailable[url]}
+          title={!info ? "This item cannot be found" : unavailable[url] ? `Cannot open: ${unavailable[url]}` : info.assetInfo.name}>
+          <button class="open" on:click|stopPropagation={() => open(url)} disabled={!info}>
+            {#if info}
+              <img class="icon" src={info.assetInfo.icon_src} alt="" />
+              <span class="name">{info.assetInfo.name}</span>
+            {:else}
+              <span class="name">Unavailable</span>
+            {/if}
+          </button>
+          {#if group.editable}
+            <button class="remove" title="Remove link" aria-label="Remove link"
+              on:click|stopPropagation={() => remove(url)}>×</button>
+          {/if}
+        </span>
+      {/await}
+    {/each}
+    {#if !group.bound && hiddenCount > 0}
+      <button class="chip more" title="Show all links" on:click|stopPropagation={() => showAll = !showAll}>+{hiddenCount}</button>
+    {/if}
+  {/each}
+
+  {#if onChange}
+    <button class="chip add" title="Add a link" aria-label="Add a link" on:click|stopPropagation={add}>
+      <SvgIcon icon="link" size={size == "small" ? "12px" : "14px"} /><span class="plus">+</span>
+    </button>
+  {/if}
+
+  {#if showAll}
+    <div class="popover">
+      {#each links as url}
+        {#await infoOf(url) then info}
+          <div class="row" class:unavailable={!info}>
+            <button class="open" on:click|stopPropagation={() => open(url)} disabled={!info}>
+              {#if info}<img class="icon" src={info.assetInfo.icon_src} alt="" />{/if}
+              <span class="name">{info ? info.assetInfo.name : "Unavailable"}</span>
+            </button>
+            {#if onChange}
+              <button class="remove" title="Remove link" aria-label="Remove link"
+                on:click|stopPropagation={() => remove(url)}>×</button>
+            {/if}
+          </div>
+        {/await}
+      {/each}
+    </div>
+  {/if}
+
+  {#if removed}
+    <div class="toast">Link removed <button on:click|stopPropagation={undo}>Undo</button></div>
+  {/if}
+</div>
+
+<style>
+  .strip {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    max-width: 180px;
+    height: 24px;
+    border: 1px solid rgba(86, 94, 109, .2);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .8);
+    font-size: 12px;
+    color: #333;
+    overflow: hidden;
+  }
+  .small .chip {
+    height: 20px;
+    font-size: 11px;
+    max-width: 150px;
+  }
+  .chip.bound {
+    border-style: dashed;
+    background: transparent;
+  }
+  .chip.highlighted {
+    animation: flash 1.5s ease;
+  }
+  @keyframes flash {
+    0%, 60% { box-shadow: 0 0 0 3px rgba(255, 180, 0, .7); }
+    100% { box-shadow: none; }
+  }
+  .chip.unavailable {
+    color: #999;
+    border-style: dashed;
+  }
+  .chip.loading {
+    padding: 0 8px;
+    color: #999;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  .open {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    height: 100%;
+    padding: 0 8px;
+  }
+  .name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+  .remove {
+    width: 0;
+    padding: 0;
+    overflow: hidden;
+    color: #777;
+    font-size: 14px;
+    line-height: 1;
+  }
+  .chip:hover .remove, .chip:focus-within .remove, .row .remove {
+    width: auto;
+    padding: 0 6px 0 0;
+  }
+  .remove:hover {
+    color: #c00;
+  }
+  .more, .add {
+    padding: 0 8px;
+    gap: 2px;
+  }
+  .add {
+    opacity: .7;
+  }
+  .add:hover, .more:hover, .open:not(:disabled):hover {
+    background: rgba(0, 0, 0, .05);
+  }
+  .add:hover {
+    opacity: 1;
+  }
+  .plus {
+    font-weight: bold;
+  }
+  .divider {
+    margin: 0 2px 0 6px;
+    font-size: 11px;
+    color: #888;
+  }
+  .popover, .toast {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 20;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, .15);
+  }
+  .popover {
+    min-width: 220px;
+    max-height: 300px;
+    overflow-y: auto;
+    padding: 4px;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    height: 28px;
+    border-radius: 6px;
+  }
+  .row:hover {
+    background: rgba(0, 0, 0, .05);
+  }
+  .row .open {
+    flex: 1;
+    justify-content: flex-start;
+  }
+  .row.unavailable {
+    color: #999;
+  }
+  .toast {
+    padding: 6px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .toast button {
+    margin-left: 6px;
+    font-weight: bold;
+    color: #2a6ad3;
+  }
+</style>

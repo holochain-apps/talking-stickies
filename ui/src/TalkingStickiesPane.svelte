@@ -16,11 +16,10 @@
   import ClickEdit from "./ClickEdit.svelte";
   import Masonry from 'svelte-bricks'
   import type { AgentPubKeyB64 } from "@holochain/client";
-  import AttachmentsDialog from "./AttachmentsDialog.svelte"
   import SvgIcon from "./SvgIcon.svelte";
-  import AttachmentsList from "./AttachmentsList.svelte";
+  import LinkStrip from "./LinkStrip.svelte";
   import type { WAL } from "@theweave/api";
-  import '@theweave/elements/dist/elements/wal-embed.js';
+  import type { WALUrl } from "./util";
   import '@holochain-syn/core/dist/elements/session-participants.js'
 
   Marked.setOptions
@@ -65,7 +64,6 @@
 
   let groups:{ [key:string]: Group } = {}
   let stickiesMap:{ [key:string]:Sticky } ={}
-  let attachmentsDialog : AttachmentsDialog
 
   const sorted = (itemIds, sortFn)=> {
     var items = itemIds.map((id)=>stickiesMap[id])
@@ -329,6 +327,12 @@
 
   let [minColWidth, maxColWidth, gap] = [300, 1200, 30]
   let width, height
+  const setBoardLinks = (links: Array<WALUrl>) => {
+    const props = cloneDeep($state.props)
+    props.attachments = links
+    activeBoard.requestChanges([{ type: 'set-props', props }])
+  }
+
   const copyWalToPocket = () => {
     const attachment: WAL = { hrl: [store.dnaHash, activeBoard.hash], context: {} }
     store.weaveClient?.assets.assetToPocket(attachment)
@@ -353,28 +357,12 @@
           Add Group
       </div>
       {#if store.weaveClient}
-        <AttachmentsDialog activeBoard={activeBoard} bind:this={attachmentsDialog}></AttachmentsDialog>
-
-        <div style="display:flex;align-items:center;"> 
-          {#if $state.boundTo.length>0}
-            <div style="margin-left:10px;display:flex; align-items: center">
-              <span style="margin-right: 5px;">Bound To:</span>
-              <AttachmentsList allowDelete={false} attachments={$state.boundTo} />
-            </div>
-          {/if}
-          <div style="margin-left:10px; display:flex">
-            <button title="Add Board to Pocket" class="attachment-button" style="margin-left:10px;margin-right:5px;" on:click={()=>copyWalToPocket()} >          
-              <SvgIcon icon="addToPocket" size="20px"/>
-            </button>
-    
-            <button class="attachment-button" style="margin-right:10px" on:click={()=>attachmentsDialog.open(undefined)} >          
-              <SvgIcon icon="link" size="20px"/>
-            </button>
-            {#if $state.props.attachments}
-              <AttachmentsList attachments={$state.props.attachments}
-                allowDelete={false}/>
-            {/if}
-          </div>
+        <div style="display:flex;align-items:center;margin-left:10px;">
+          <button title="Add Board to Pocket" class="attachment-button" style="margin-left:10px;margin-right:10px;" on:click={()=>copyWalToPocket()} >
+            <SvgIcon icon="addToPocket" size="20px"/>
+          </button>
+          <LinkStrip links={$state.props.attachments ?? []} boundTo={$state.boundTo ?? []}
+            onChange={setBoardLinks} maxVisible={3} />
         </div>
       {/if}
 
@@ -500,19 +488,10 @@
               </div>
             {/each}
           </div>
-          {#if store.weaveClient && props.attachments}
-            {#each props.attachments as attachment}
-              <wal-embed
-                on:click={(e)=>{
-                  console.log(e)
-                  e.stopPropagation()
-                }}
-                class="embed"
-                style="margin-top: 20px;"
-                src={attachment}
-                  >
-              </wal-embed>
-            {/each}
+          {#if store.weaveClient && props.attachments?.length > 0}
+            <div class="sticky-links" on:click|stopPropagation on:keydown|stopPropagation>
+              <LinkStrip links={props.attachments} size="small" />
+            </div>
           {/if}
         </div>
       {/if}
@@ -900,6 +879,9 @@
     opacity: .4;
 }
 
+.sticky-links {
+  margin-top: 10px;
+}
 :global(.attachment-button) {
     width: 35px;
     height: 35px;
