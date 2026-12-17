@@ -28,6 +28,8 @@
   /** How many chips to show before the rest go into a "+N" popover. */
   export let maxVisible = Infinity
   export let size: "small" | "medium" = "medium"
+  /** What the links are on, for wording such as "Remove from board". */
+  export let place = "board"
 
   let highlighted: WALUrl | undefined
   let unavailable: { [url: string]: string } = {}
@@ -122,7 +124,7 @@
             {/if}
           </button>
           {#if group.editable}
-            <button class="remove" title="Remove link" aria-label="Remove link"
+            <button class="remove" title="Remove from {place}" aria-label="Remove from {place}"
               on:click|stopPropagation={() => remove(url)}>×</button>
           {/if}
         </span>
@@ -130,12 +132,12 @@
       {/await}
     {/each}
     {#if !group.bound && hiddenCount > 0}
-      <button class="chip more" title="Show all links" on:click|stopPropagation={() => showAll = !showAll}>+{hiddenCount}</button>
+      <button class="chip more" title="Show all assets" on:click|stopPropagation={() => showAll = !showAll}>+{hiddenCount}</button>
     {/if}
   {/each}
 
   {#if onChange}
-    <button class="chip add" title="Add a link" aria-label="Add a link" on:click|stopPropagation={add}>
+    <button class="chip add" title="Add asset" aria-label="Add asset" on:click|stopPropagation={add}>
       <SvgIcon icon="addAsset" size={size == "small" ? "16px" : "20px"} />
     </button>
   {/if}
@@ -152,7 +154,7 @@
               <span class="name">{info ? info.assetInfo.name : "Unavailable"}</span>
             </button>
             {#if onChange}
-              <button class="remove" title="Remove link" aria-label="Remove link"
+              <button class="remove" title="Remove from {place}" aria-label="Remove from {place}"
                 on:click|stopPropagation={() => remove(url)}>×</button>
             {/if}
           </div>
@@ -163,7 +165,7 @@
   {/if}
 
   {#if removed}
-    <div class="toast">Link removed <button on:click|stopPropagation={undo}>Undo</button></div>
+    <div class="toast">Removed from {place} <button on:click|stopPropagation={undo}>Undo</button></div>
   {/if}
 </div>
 
