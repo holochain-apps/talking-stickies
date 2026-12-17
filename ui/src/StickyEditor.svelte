@@ -80,7 +80,7 @@
   </div>
   {#if store.weaveClient}
     <div class="links">
-      <LinkStrip links={props.attachments ?? []} onChange={setLinks} size="small" />
+      <LinkStrip links={props.attachments ?? []} onChange={setLinks} size="small" place="sticky" />
     </div>
   {/if}
 

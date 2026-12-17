@@ -490,7 +490,7 @@
           </div>
           {#if store.weaveClient && props.attachments?.length > 0}
             <div class="sticky-links" on:click|stopPropagation on:keydown|stopPropagation>
-              <LinkStrip links={props.attachments} size="small" />
+              <LinkStrip links={props.attachments} size="small" place="sticky" />
             </div>
           {/if}
         </div>
