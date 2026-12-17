@@ -1,5 +1,5 @@
 <script lang="ts">
-  // What a link chip's tooltip shows: the item's full name and the tool it belongs to.
+  // What a link chip's tooltip shows, on one line: the item's full name and the tool it belongs to.
   export let name: string | undefined
   export let toolName: string | undefined
   export let toolIcon: string | undefined
@@ -8,42 +8,50 @@
 
 <div class="tip">
   {#if !name}
-    <div>This item cannot be found. It may have been deleted, or its tool is not installed.</div>
+    <span>This item cannot be found. It may have been deleted, or its tool is not installed.</span>
   {:else}
-    <div class="name">{name}</div>
+    <span class="name">{name}</span>
     {#if toolName}
-      <div class="tool">
-        {#if toolIcon}<img src={toolIcon} alt="" />{/if}
-        <span>{toolName}</span>
-      </div>
+      <span class="tool">
+        {#if toolIcon}<img src={toolIcon} alt="" />{/if}{toolName}
+      </span>
     {/if}
     {#if error}
-      <div class="error">Could not open it: {error}</div>
+      <span class="error">Could not open it: {error}</span>
     {/if}
   {/if}
 </div>
 
 <style>
+  .tip, .tip span {
+    color: #fff;
+  }
   .tip {
-    max-width: 260px;
+    max-width: 320px;
   }
   .name {
     font-weight: 600;
     overflow-wrap: anywhere;
   }
   .tool {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
-    margin-top: 4px;
-    opacity: .85;
+    gap: 4px;
+    margin-left: 8px;
+    padding-left: 8px;
+    border-left: 1px solid rgba(255, 255, 255, .35);
+    vertical-align: middle;
+  }
+  .tip .tool {
+    color: rgba(255, 255, 255, .8);
   }
   .tool img {
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
     border-radius: 3px;
   }
-  .error {
+  .tip .error {
+    display: block;
     margin-top: 4px;
     color: #ffb4b4;
   }
