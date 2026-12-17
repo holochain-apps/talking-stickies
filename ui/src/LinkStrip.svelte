@@ -105,7 +105,7 @@
 
 <svelte:window on:click={clickOutside} />
 
-<div class="strip {size}" class:tray={!!onChange} bind:this={stripElem}>
+<div class="strip {size}" class:tray={!!onChange} class:empty={links.length == 0 && boundTo.length == 0} bind:this={stripElem}>
   {#if onChange && addAt == "start"}
     <button class="chip add {addAt}" title="Add asset" aria-label="Add asset" on:click|stopPropagation={add}>
       <SvgIcon icon="addAsset" size={size == "small" ? "16px" : "20px"} />
@@ -228,6 +228,21 @@
   .tray .chip.add.end {
     border-left: 1px solid rgba(86, 94, 109, .2);
     padding-left: 2px;
+  }
+  /* With nothing in it the tray is just the add button, a circle like the pocket button. */
+  .tray.empty {
+    padding: 0;
+  }
+  .tray.empty .chip.add {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+  }
+  .small.tray.empty .chip.add {
+    width: 22px;
+    height: 22px;
   }
   .chip {
     display: inline-flex;
