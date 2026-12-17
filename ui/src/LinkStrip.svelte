@@ -2,7 +2,8 @@
   import type { AssetLocationAndInfo } from "@theweave/api";
 
   // Asset info by WAL URL, shared by every strip so chips do not refetch on each render.
-  const infoCache = new Map<string, Promise<AssetLocationAndInfo | undefined>>()
+  type LinkInfo = AssetLocationAndInfo & { toolName?: string }
+  const infoCache = new Map<string, Promise<LinkInfo | undefined>>()
 </script>
 
 <script lang="ts">
@@ -39,7 +40,12 @@
   const infoOf = (url: WALUrl) => {
     let info = infoCache.get(url)
     if (!info) {
-      info = store.weaveClient.assets.assetInfo(weaveUrlToWAL(url)).catch(() => undefined)
+      info = (async () => {
+        const location = await store.weaveClient.assets.assetInfo(weaveUrlToWAL(url))
+        if (!location) return undefined
+        const tool = await store.weaveClient.appletInfo(location.appletHash).catch(() => undefined)
+        return { ...location, toolName: tool?.appletName }
+      })().catch(() => undefined)
       infoCache.set(url, info)
     }
     return info
@@ -83,6 +89,12 @@
     clearTimeout(removedTimer)
   }
 
+  const hoverText = (info: LinkInfo | undefined, openError: string | undefined) => {
+    if (!info) return "This item cannot be found. It may have been deleted, or its tool is not installed."
+    if (openError) return `Cannot open ${info.assetInfo.name}: ${openError}`
+    return info.toolName ? `Open ${info.assetInfo.name} in ${info.toolName}` : `Open ${info.assetInfo.name}`
+  }
+
   const clickOutside = (e: MouseEvent) => {
     if (showAll && stripElem && !e.composedPath().includes(stripElem)) showAll = false
   }
@@ -103,7 +115,7 @@
       {:then info}
         <span class="chip" class:bound={group.bound} class:highlighted={highlighted === url}
           class:unavailable={!info || unavailable[url]}
-          title={!info ? "This item cannot be found" : unavailable[url] ? `Cannot open: ${unavailable[url]}` : info.assetInfo.name}>
+          title={hoverText(info, unavailable[url])}>
           <button class="open" on:click|stopPropagation={() => open(url)} disabled={!info}>
             {#if info}
               <img class="icon" src={info.assetInfo.icon_src} alt="" />
@@ -134,7 +146,7 @@
     <div class="popover">
       {#each links as url}
         {#await infoOf(url) then info}
-          <div class="row" class:unavailable={!info}>
+          <div class="row" class:unavailable={!info} title={hoverText(info, unavailable[url])}>
             <button class="open" on:click|stopPropagation={() => open(url)} disabled={!info}>
               {#if info}<img class="icon" src={info.assetInfo.icon_src} alt="" />{/if}
               <span class="name">{info ? info.assetInfo.name : "Unavailable"}</span>
