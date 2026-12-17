@@ -33,6 +33,9 @@
   /** Where the add button sits. New assets go at the end of the list either way, so
    *  "start" puts them furthest from the button and "end" right next to it. */
   export let addAt: "start" | "end" = "start"
+  /** Set when the strip fills a wide space, as in the sticky editor. The empty tray then keeps
+   *  its width and the divider after the add button, instead of shrinking to a round button. */
+  export let wide = false
 
   let highlighted: WALUrl | undefined
   let unavailable: { [url: string]: string } = {}
@@ -105,7 +108,7 @@
 
 <svelte:window on:click={clickOutside} />
 
-<div class="strip {size}" class:tray={!!onChange} class:empty={links.length == 0 && boundTo.length == 0} bind:this={stripElem}>
+<div class="strip {size}" class:tray={!!onChange} class:empty={!wide && links.length == 0 && boundTo.length == 0} bind:this={stripElem}>
   {#if onChange && addAt == "start"}
     <button class="chip add {addAt}" title="Add asset" aria-label="Add asset" on:click|stopPropagation={add}>
       <SvgIcon icon="addAsset" size={size == "small" ? "16px" : "20px"} />
