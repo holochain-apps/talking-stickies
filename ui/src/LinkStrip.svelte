@@ -30,6 +30,9 @@
   export let size: "small" | "medium" = "medium"
   /** What the links are on, for wording such as "Remove from board". */
   export let place = "board"
+  /** Where the add button sits. New assets go at the end of the list either way, so
+   *  "start" puts them furthest from the button and "end" right next to it. */
+  export let addAt: "start" | "end" = "start"
 
   let highlighted: WALUrl | undefined
   let unavailable: { [url: string]: string } = {}
@@ -103,6 +106,11 @@
 <svelte:window on:click={clickOutside} />
 
 <div class="strip {size}" bind:this={stripElem}>
+  {#if onChange && addAt == "start"}
+    <button class="chip add" title="Add asset" aria-label="Add asset" on:click|stopPropagation={add}>
+      <SvgIcon icon="addAsset" size={size == "small" ? "16px" : "20px"} />
+    </button>
+  {/if}
   {#each [{ urls: visible, editable: !!onChange, bound: false }, { urls: boundTo, editable: false, bound: true }] as group}
     {#if group.bound && boundTo.length > 0}
       <span class="divider" title="Bound to by Moss">Bound to</span>
@@ -136,7 +144,7 @@
     {/if}
   {/each}
 
-  {#if onChange}
+  {#if onChange && addAt == "end"}
     <button class="chip add" title="Add asset" aria-label="Add asset" on:click|stopPropagation={add}>
       <SvgIcon icon="addAsset" size={size == "small" ? "16px" : "20px"} />
     </button>
