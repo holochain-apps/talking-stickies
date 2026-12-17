@@ -108,7 +108,7 @@
 
 <svelte:window on:click={clickOutside} />
 
-<div class="strip {size}" class:tray={!!onChange} class:empty={!wide && links.length == 0 && boundTo.length == 0} bind:this={stripElem}>
+<div class="strip {size}" class:tray={!!onChange} class:wrap={wide} class:empty={!wide && links.length == 0 && boundTo.length == 0} bind:this={stripElem}>
   {#if onChange && addAt == "start"}
     <button class="chip add {addAt}" title="Add asset" aria-label="Add asset" on:click|stopPropagation={add}>
       <SvgIcon icon="addAsset" size={size == "small" ? "16px" : "20px"} />
@@ -184,9 +184,26 @@
   .strip {
     position: relative;
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: 4px;
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+  /* On one line, chips shorten their names as space runs out, down to just the icon. */
+  .strip:not(.wrap) .chip:not(.add):not(.more) {
+    flex-shrink: 1;
+    min-width: 30px;
+  }
+  .strip:not(.wrap) .chip.add, .strip:not(.wrap) .chip.more {
+    flex-shrink: 0;
+  }
+  .strip.wrap {
+    flex-wrap: wrap;
+  }
+  /* The tooltip wrapper must not take part in the layout, so the chip inside it can shrink. */
+  .strip :global(sl-tooltip) {
+    display: contents;
   }
   /* An editable strip is one tray: the add button is its cap, and the assets it added sit inside. */
   .strip.tray {

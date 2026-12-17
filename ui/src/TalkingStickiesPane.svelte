@@ -348,7 +348,7 @@
   <div class="top-bar"
        class:stand-alone-top-bar={standAlone}
   >
-    <div style="display:flex;align-items:center"> 
+    <div style="display:flex;align-items:center;min-width:0;"> 
       {#if standAlone}
         <h2 style="margin-right: 20px;">{$state.name}</h2>
       {/if}
@@ -357,7 +357,7 @@
           Add Group
       </div>
       {#if store.weaveClient}
-        <div style="display:flex;align-items:center;margin-left:10px;">
+        <div style="display:flex;align-items:center;margin-left:10px;min-width:0;">
           <button title="Add Board to Pocket" class="attachment-button" style="margin-right:4px;" on:click={()=>copyWalToPocket()} >
             <SvgIcon icon="addToPocket" size="20px"/>
           </button>
@@ -884,6 +884,7 @@
 }
 :global(.attachment-button) {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
     width: 30px;
