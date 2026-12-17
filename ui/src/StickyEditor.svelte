@@ -9,9 +9,7 @@
   import type { StickyProps } from "./board";
   import { onVisible } from "./util";
   import type { TalkingStickiesStore } from "./store";
-  import SvgIcon from "./SvgIcon.svelte";
-  import AttachmentsList from "./AttachmentsList.svelte";
-  import { weaveUrlFromWal } from "@theweave/api";
+  import LinkStrip from "./LinkStrip.svelte";
 
   const { getStore } :any = getContext('store');
   const store:TalkingStickiesStore = getStore();
@@ -41,21 +39,9 @@
     })
 	});
 
-  const addAttachment = async (stickyId: string) => {
-    const wal = await store.weaveClient.assets.userSelectAsset()
-    if (wal) {
-      if (props.attachments === undefined) {
-        props.attachments = []
-      }
-      props.attachments.push(weaveUrlFromWal(wal))
-      props = props
-
-    }
-  }
-  const removeAttachment = (idx: number) => {
-    props.attachments.splice(idx,1)
+  const setLinks = (links) => {
+    props.attachments = links
     props = props
-
   }
 
 </script>
@@ -88,24 +74,23 @@
     {/if}
     </div>
     <div>
-      {#if store.weaveClient}
-        <button class="control" on:click={()=>addAttachment(stickyId)} >          
-          <SvgIcon icon=link/>
-        </button>
-      {/if}
       <button class="control" on:click={()=>cancelEdit(stickyId)} ><CancelIcon /></button>
       <button class="control" on:click={() => handleSave(groupId, props)} ><AcceptIcon /></button>
     </div>
   </div>
-  {#if store.weaveClient && props.attachments}
-    <AttachmentsList attachments={props.attachments} 
-      on:remove-attachment={(e)=>removeAttachment(e.detail)}
-    />
+  {#if store.weaveClient}
+    <div class="links">
+      <LinkStrip links={props.attachments ?? []} onChange={setLinks} size="small" />
+    </div>
   {/if}
 
 </div>
 
 <style>
+  .links {
+    margin-top: 6px;
+  }
+
   .sticky-editor {
     min-width: 250px;
     width: 100%;
