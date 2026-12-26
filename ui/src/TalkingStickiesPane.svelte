@@ -17,8 +17,9 @@
   import Masonry from 'svelte-bricks'
   import type { AgentPubKeyB64 } from "@holochain/client";
   import SvgIcon from "./SvgIcon.svelte";
-  import LinkStrip from "./LinkStrip.svelte";
-  import type { WAL } from "@theweave/api";
+  import { weaveUrlFromWal, weaveUrlToWAL, type WAL } from "@theweave/api";
+  import '@theweave/elements/dist/elements/wal-strip.js';
+  import { setProps } from "./util";
   import type { WALUrl } from "./util";
   import '@holochain-syn/core/dist/elements/session-participants.js'
 
@@ -361,8 +362,14 @@
           <button title="Add Board to Pocket" class="attachment-button" style="margin-right:4px;" on:click={()=>copyWalToPocket()} >
             <SvgIcon icon="addToPocket" size="20px"/>
           </button>
-          <LinkStrip links={$state.props.attachments ?? []} boundTo={$state.boundTo ?? []}
-            onChange={setBoardLinks} maxVisible={3} />
+          <wal-strip use:setProps={{
+              weaveClient: store.weaveClient,
+              wals: ($state.props.attachments ?? []).map(weaveUrlToWAL),
+              boundTo: ($state.boundTo ?? []).map(weaveUrlToWAL),
+              maxVisible: 3,
+            }}
+            editable place="board" add-at="start"
+            on:wals-change={(e) => setBoardLinks(e.detail.wals.map((w) => weaveUrlFromWal(w)))}></wal-strip>
         </div>
       {/if}
 
@@ -490,7 +497,8 @@
           </div>
           {#if store.weaveClient && props.attachments?.length > 0}
             <div class="sticky-links" on:click|stopPropagation on:keydown|stopPropagation>
-              <LinkStrip links={props.attachments} size="small" place="sticky" />
+              <wal-strip use:setProps={{ weaveClient: store.weaveClient, wals: props.attachments.map(weaveUrlToWAL) }}
+                size="small" place="sticky"></wal-strip>
             </div>
           {/if}
         </div>

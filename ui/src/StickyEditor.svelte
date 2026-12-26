@@ -9,7 +9,9 @@
   import type { StickyProps } from "./board";
   import { onVisible } from "./util";
   import type { TalkingStickiesStore } from "./store";
-  import LinkStrip from "./LinkStrip.svelte";
+  import { weaveUrlFromWal, weaveUrlToWAL } from "@theweave/api";
+  import '@theweave/elements/dist/elements/wal-strip.js';
+  import { setProps } from "./util";
 
   const { getStore } :any = getContext('store');
   const store:TalkingStickiesStore = getStore();
@@ -80,7 +82,9 @@
   </div>
   {#if store.weaveClient}
     <div class="links">
-      <LinkStrip links={props.attachments ?? []} onChange={setLinks} size="small" place="sticky" wide />
+      <wal-strip use:setProps={{ weaveClient: store.weaveClient, wals: (props.attachments ?? []).map(weaveUrlToWAL) }}
+        editable wide size="small" place="sticky"
+        on:wals-change={(e) => setLinks(e.detail.wals.map((w) => weaveUrlFromWal(w)))}></wal-strip>
     </div>
   {/if}
 
