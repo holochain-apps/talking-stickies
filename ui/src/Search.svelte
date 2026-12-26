@@ -13,6 +13,8 @@
     import type { TalkingStickiesStore } from "./store";
     import { toPromise } from "@holochain-open-dev/stores";
     import type { BoardState, BoardStateData } from "./board";
+    import type { BoardAndLatestState } from "./boardList";
+    import { searchBoards, stickyGroupName } from "./boardSearch";
 
     type FoundSticky = {
         hash: EntryHash,
@@ -34,49 +36,22 @@
     }
 
     const doSearch = async (text:string) => {
-        const fb: BoardStateData[] = []
-        const fs: FoundSticky[] = []
         showSearchResults = true
-        if (text != "") {
-            const searchText = text.toLocaleLowerCase()
-            const all = await toPromise(store.boardList.allBoards)
-            for (const [hash, asyncBoardData] of Array.from(all.entries()) ) {
-                const state = asyncBoardData.latestState
-
-                if (state.name.toLocaleLowerCase().includes(searchText) ||
-                    state.props.description.toLocaleLowerCase().includes(searchText) 
-                    ) fb.push({hash,state:state})
-                state.stickies.forEach((c)=>{
-                    if (c.props.text.toLocaleLowerCase().includes(searchText)) {
-                        fs.push({
-                            hash,
-                            state,
-                            sticky: c.id,
-                            text: c.props.text,
-                        })
-                    }
-                })
-            }
-        }
-        foundBoards = fb
-        foundStickies = fs
+        const all = await toPromise(store.boardList.allBoards) as ReadonlyMap<EntryHash, BoardAndLatestState>
+        const boards: Array<[EntryHash, BoardState]> = Array.from(all.entries()).map(([hash, b]) => [hash, b.latestState])
+        const results = searchBoards(boards, text, 0)
+        foundBoards = results
+            .filter((r) => r.inTitle || r.inDescription || r.inGroup)
+            .map((r) => ({hash: r.hash, state: r.state}))
+        foundStickies = results.flatMap((r) =>
+            r.stickies.map((s) => ({hash: r.hash, state: r.state, sticky: s.sticky, text: s.text})))
     }
     const clearSearch = () => {
         searchInput.value = ""
         showSearchResults = false
     }
 
-    const getStickyGroup = (board: BoardState, stickyId: Uuid) : string => {
-        for (const [gId,stickies] of Object.entries(board.grouping)) {
-            if (stickies.includes(stickyId)) {
-                const g = (board.groups.find((g)=>g.id == gId))
-                if (g) {
-                    return g.name
-                }
-            }
-        }
-        return ""
-    }
+    const getStickyGroup = stickyGroupName
 
     let searchInput
     let showSearchResults = false
