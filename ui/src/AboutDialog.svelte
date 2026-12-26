@@ -3,6 +3,7 @@
     import { getContext } from 'svelte';
     import type { TalkingStickiesStore } from './store';
     import SvgIcon from './SvgIcon.svelte';
+    import TSLogoIcon from './icons/TSLogoIcon.svelte';
     import {asyncDerived, toPromise} from '@holochain-open-dev/stores'
     import type { Board, BoardEphemeralState, BoardState } from './board';
     import { BoardType } from './boardList';
@@ -71,15 +72,19 @@
 </script>
 
 
-<sl-dialog label="TalkingStickies!: UI {APP_VERSION} for DNA {DNA_VERSION}" bind:this={dialog} width={600} >
+<sl-dialog bind:this={dialog} style="--width: calc(31rem + 50px)">
+    <div slot="label" class="title">
+        <TSLogoIcon />
+        <span class="version">UI {APP_VERSION} (DNA v{DNA_VERSION})</span>
+    </div>
     <div class="about">
         <p>TalkingStickies! is a demonstration Holochain app built by the Holochain Foundation.</p>
         <p> <b>Developers:</b>
-            Check out this hApp's source-code <a href="https://github.com/holochain-apps/talking-stickies">in our github repo</a>.
-            This project's real-time syncronization is powered by <a href="https://github.com/holochain/syn">Syn</a>, 
-            a library that makes it really easy to build this kind of real-time collaboaration into Holochain apps.
+            Check out this hApp's source-code in our <a href="https://github.com/holochain-apps/talking-stickies" target="_blank">github repo</a>.
+            This project's real-time syncronization is powered by the <a href="https://github.com/holochain/syn" target="_blank">Syn library</a>,
+            which makes it really easy to build this kind of real-time collaboaration into Holochain apps.
         </p>
-    <p class="small">Copyright © 2023-2024 Holochain Foundation.  This software is distributed under the MIT License</p> 
+    <p class="small">Copyright © 2023-2027 Holochain Foundation.  This software is distributed under the MIT License</p> 
  
     {#if importing}
         <div class="export-import" title="Import Boards">
@@ -98,6 +103,7 @@
         <div class="export-import" on:click={()=>{exportAllBoards()}} title="Export All Boards"><SvgIcon color="#fff" icon=faFileExport size=20px style="margin-left: 15px;"/><span>Export All Boards</span></div>
     {/if}
 
+    <div class="clone-row">
     {#if $allBoards.status == "pending"}
         <div class="spinning" ><SvgIcon icon=faSpinner  color="#fff" /></div>
     {:else if $allBoards.status == "complete"}
@@ -116,6 +122,10 @@
     {:else if $allBoards.status == "error"}
         Error: {$allBoards.error}
     {/if}
+        <a class="bug" href="https://github.com/holochain-apps/talking-stickies/issues" title="Report a problem in our GitHub repo" target="_blank">
+            <SvgIcon icon=faBug size=14px />
+        </a>
+    </div>
 
 
     <input style="display:none" type="file" accept=".json" on:change={(e)=>onFileSelected(e)} bind:this={fileinput} >
@@ -125,7 +135,12 @@
 
 <style>
     .about {
+        font-size: 16px;
         background-color: white;
+    }
+    .about p a {
+        color: rgb(77, 123, 214);
+        text-decoration: underline;
     }
     .about p {
 
@@ -160,6 +175,34 @@
         color: #fff;
         display: block;
         padding: 0 15px;
+    }
+    .title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .version {
+        font-size: 13px;
+        color: rgba(95, 90, 83, 1.0);
+    }
+    .clone-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .bug {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        border: 1px solid rgba(86, 94, 109, .2);
+        transition: transform .25s ease;
+    }
+    .bug:hover {
+        background-color: rgba(0,0,0,.05);
+        transform: scale(1.2);
     }
     sl-dialog::part(panel) {
         background: #FFFFFF;

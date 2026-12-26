@@ -5,6 +5,8 @@
   import type { TalkingStickiesStore } from "./store";
   import { getContext } from "svelte";
   import SvgIcon from "./SvgIcon.svelte";
+  import AboutDialog from "./AboutDialog.svelte";
+  import tsIcon from "./icons/talking-stickies_icon.png";
 
   const { getStore } :any = getContext('store');
   const store:TalkingStickiesStore = getStore();
@@ -12,6 +14,7 @@
   $: activeBoard = store.boardList.activeBoard;
   $: state = $activeBoard ? $activeBoard.readableState() : undefined
   let editBoardDialog
+  let aboutDialog
 
   const closeBoard = async () => {
     await store.closeActiveBoard(false)
@@ -24,6 +27,7 @@
 </script>
 
 <div class='toolbar'>  <EditBoardDialog bind:this={editBoardDialog}></EditBoardDialog>
+  <AboutDialog bind:this={aboutDialog} />
   {#if $activeBoard}
     <div style="display: flex;">
       {#if $uiProps.showMenu}
@@ -52,30 +56,20 @@
   <div class="tool-item search"><Search></Search></div>
 
   <div class="items">
-    <div class="tool-item bugs">
-      <a href="https://github.com/holochain-apps/talking-stickies/issues" title="Report a problem in our GitHub repo" target="_blank">
-        <div class="nav-button"><SvgIcon icon=faBug size=16 /></div>
-      </a>
+    <div class="tool-item about" title="About TalkingStickies!" on:click={()=>aboutDialog.open()}>
+      <img src={tsIcon} alt="TalkingStickies!" />
     </div>
     <Folk></Folk>
   </div>
 </div>
 
 <style>
-  .bug-link {
-    padding: 8px 8px;
-    display: flex;
-    border-radius: 50%;
-  }
-  a:hover.bug-link {
-    background-color: #ddd;
-  }
   .toolbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding-left: 15px;
-    padding-right: 25px;
+    padding-right: 15px;
     padding-top: 0;
     padding-bottom: 0;
     position: fixed;
@@ -151,9 +145,13 @@
     padding: 0 10px 0 0;
   }
 
-  .bugs {
+  .about {
     width: 50px;
-    margin-right: 15px;
+  }
+  .about img {
+    width: 34px;
+    height: 34px;
+    border-radius: 7px;
   }
 
   .settings {
@@ -170,6 +168,7 @@
     display: flex;
     flex: 0 0 auto;
     align-items: center;
+    gap: 15px;
   }
   .icon-button {
     margin-right: 15px;
