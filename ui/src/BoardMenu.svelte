@@ -288,8 +288,9 @@
         }
     }
     
+    /* 18px in from each side, inside the panel's 15px margin and 2px border. */
     .wide .footer {
-        width: calc(100vw - 30px);
+        width: calc(100vw - 36px);
         bottom: 20px;
     }
 

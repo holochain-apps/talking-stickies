@@ -33,3 +33,11 @@ export const getMyDna = async (role:string, client: AppClient) : Promise<DnaHash
   const dnaHash = cellInfo.cell_id[0]
   return dnaHash
 } 
+
+/** A Svelte action that sets properties on an element. Svelte 3 lowercases the names of
+ *  attributes it sets on custom elements, so camel-case properties such as `weaveClient`
+ *  must be set this way. */
+export function setProps(node: HTMLElement, props: Record<string, unknown>) {
+  Object.assign(node, props)
+  return { update(next: Record<string, unknown>) { Object.assign(node, next) } }
+}

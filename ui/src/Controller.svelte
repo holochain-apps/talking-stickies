@@ -143,8 +143,12 @@
       margin-left: -343px;
     }
 
+    /* The pad only reserves the menu's width beside the board. With no height of its own,
+       it does not make the page taller than the window. */
     .board-menu-pad {
       visibility: hidden;
+      height: 0;
+      overflow: hidden;
     }
 
     @keyframes slideIn {

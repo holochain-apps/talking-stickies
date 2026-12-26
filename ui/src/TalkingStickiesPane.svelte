@@ -16,11 +16,11 @@
   import ClickEdit from "./ClickEdit.svelte";
   import Masonry from 'svelte-bricks'
   import type { AgentPubKeyB64 } from "@holochain/client";
-  import AttachmentsDialog from "./AttachmentsDialog.svelte"
   import SvgIcon from "./SvgIcon.svelte";
-  import AttachmentsList from "./AttachmentsList.svelte";
-  import type { WAL } from "@theweave/api";
-  import '@theweave/elements/dist/elements/wal-embed.js';
+  import { weaveUrlFromWal, weaveUrlToWAL, type WAL } from "@theweave/api";
+  import '@theweave/elements/dist/elements/wal-strip.js';
+  import { setProps } from "./util";
+  import type { WALUrl } from "./util";
   import '@holochain-syn/core/dist/elements/session-participants.js'
 
   Marked.setOptions
@@ -65,7 +65,6 @@
 
   let groups:{ [key:string]: Group } = {}
   let stickiesMap:{ [key:string]:Sticky } ={}
-  let attachmentsDialog : AttachmentsDialog
 
   const sorted = (itemIds, sortFn)=> {
     var items = itemIds.map((id)=>stickiesMap[id])
@@ -329,6 +328,12 @@
 
   let [minColWidth, maxColWidth, gap] = [300, 1200, 30]
   let width, height
+  const setBoardLinks = (links: Array<WALUrl>) => {
+    const props = cloneDeep($state.props)
+    props.attachments = links
+    activeBoard.requestChanges([{ type: 'set-props', props }])
+  }
+
   const copyWalToPocket = () => {
     const attachment: WAL = { hrl: [store.dnaHash, activeBoard.hash], context: {} }
     store.weaveClient?.assets.assetToPocket(attachment)
@@ -344,7 +349,7 @@
   <div class="top-bar"
        class:stand-alone-top-bar={standAlone}
   >
-    <div style="display:flex;align-items:center"> 
+    <div style="display:flex;align-items:center;min-width:0;"> 
       {#if standAlone}
         <h2 style="margin-right: 20px;">{$state.name}</h2>
       {/if}
@@ -353,28 +358,18 @@
           Add Group
       </div>
       {#if store.weaveClient}
-        <AttachmentsDialog activeBoard={activeBoard} bind:this={attachmentsDialog}></AttachmentsDialog>
-
-        <div style="display:flex;align-items:center;"> 
-          {#if $state.boundTo.length>0}
-            <div style="margin-left:10px;display:flex; align-items: center">
-              <span style="margin-right: 5px;">Bound To:</span>
-              <AttachmentsList allowDelete={false} attachments={$state.boundTo} />
-            </div>
-          {/if}
-          <div style="margin-left:10px; display:flex">
-            <button title="Add Board to Pocket" class="attachment-button" style="margin-left:10px;margin-right:5px;" on:click={()=>copyWalToPocket()} >          
-              <SvgIcon icon="addToPocket" size="20px"/>
-            </button>
-    
-            <button class="attachment-button" style="margin-right:10px" on:click={()=>attachmentsDialog.open(undefined)} >          
-              <SvgIcon icon="link" size="20px"/>
-            </button>
-            {#if $state.props.attachments}
-              <AttachmentsList attachments={$state.props.attachments}
-                allowDelete={false}/>
-            {/if}
-          </div>
+        <div style="display:flex;align-items:center;margin-left:10px;min-width:0;">
+          <button title="Add Board to Pocket" class="attachment-button" style="margin-right:8px;" on:click={()=>copyWalToPocket()} >
+            <SvgIcon icon="addToPocket" size="24px"/>
+          </button>
+          <wal-strip use:setProps={{
+              weaveClient: store.weaveClient,
+              wals: ($state.props.attachments ?? []).map(weaveUrlToWAL),
+              boundTo: ($state.boundTo ?? []).map(weaveUrlToWAL),
+              maxVisible: 3,
+            }}
+            class="board-links" editable place="board" add-at="start"
+            on:wals-change={(e) => setBoardLinks(e.detail.wals.map((w) => weaveUrlFromWal(w)))}></wal-strip>
         </div>
       {/if}
 
@@ -500,19 +495,11 @@
               </div>
             {/each}
           </div>
-          {#if store.weaveClient && props.attachments}
-            {#each props.attachments as attachment}
-              <wal-embed
-                on:click={(e)=>{
-                  console.log(e)
-                  e.stopPropagation()
-                }}
-                class="embed"
-                style="margin-top: 20px;"
-                src={attachment}
-                  >
-              </wal-embed>
-            {/each}
+          {#if store.weaveClient && props.attachments?.length > 0}
+            <div class="sticky-links" on:click|stopPropagation on:keydown|stopPropagation>
+              <wal-strip use:setProps={{ weaveClient: store.weaveClient, wals: props.attachments.map(weaveUrlToWAL) }}
+                size="small" place="sticky"></wal-strip>
+            </div>
           {/if}
         </div>
       {/if}
@@ -900,17 +887,40 @@
     opacity: .4;
 }
 
+.sticky-links {
+  margin-top: 10px;
+}
 :global(.attachment-button) {
-    width: 35px;
-    height: 35px;
-    padding: 4px;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
     border-radius: 50%;
-    border: 1px solid rgba(235, 235, 238, 1.0);
-    background-color: rgba(255,255,255,.8);    
-    box-shadow: 0 4px 5px rgba(0,0,0,.2);
+    border: 1px solid rgba(86, 94, 109, .2);
+    background-color: rgba(255,255,255,.8);
+    box-shadow: 0px 6px 12px rgb(130 107 58 / 25%);
+    cursor: pointer;
+    transition: transform .25s ease;
   }
+/* wal-strip has no size above 30px, so the board strip is scaled to the 36px pocket button. */
+.board-links {
+  zoom: 1.2;
+  transition: transform .25s ease;
+}
+/* Both grow on hover like the Add Group button. They are smaller, so they scale more
+   to grow by a similar amount. */
+.board-links:hover, :global(.attachment-button:hover) {
+  transform: scale(1.2);
+}
+/* The same soft shadow as the pocket button, a lighter take on the Add Group shadow. */
+:global(.board-links::part(strip)) {
+  box-shadow: 0px 6px 12px rgb(130 107 58 / 25%);
+}
 :global(.attachment-button:hover) {
-    transform: scale(1.25);
+    background-color: rgba(0,0,0,.05);
   }
 
 :global(.attachment-group:active) {
