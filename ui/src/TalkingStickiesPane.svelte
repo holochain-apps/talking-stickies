@@ -359,8 +359,8 @@
       </div>
       {#if store.weaveClient}
         <div style="display:flex;align-items:center;margin-left:10px;min-width:0;">
-          <button title="Add Board to Pocket" class="attachment-button" style="margin-right:4px;" on:click={()=>copyWalToPocket()} >
-            <SvgIcon icon="addToPocket" size="20px"/>
+          <button title="Add Board to Pocket" class="attachment-button" style="margin-right:8px;" on:click={()=>copyWalToPocket()} >
+            <SvgIcon icon="addToPocket" size="24px"/>
           </button>
           <wal-strip use:setProps={{
               weaveClient: store.weaveClient,
@@ -368,7 +368,7 @@
               boundTo: ($state.boundTo ?? []).map(weaveUrlToWAL),
               maxVisible: 3,
             }}
-            editable place="board" add-at="start"
+            class="board-links" editable place="board" add-at="start"
             on:wals-change={(e) => setBoardLinks(e.detail.wals.map((w) => weaveUrlFromWal(w)))}></wal-strip>
         </div>
       {/if}
@@ -895,14 +895,30 @@
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    width: 30px;
-    height: 30px;
+    width: 36px;
+    height: 36px;
     padding: 0;
     border-radius: 50%;
     border: 1px solid rgba(86, 94, 109, .2);
     background-color: rgba(255,255,255,.8);
+    box-shadow: 0px 6px 12px rgb(130 107 58 / 25%);
     cursor: pointer;
+    transition: transform .25s ease;
   }
+/* wal-strip has no size above 30px, so the board strip is scaled to the 36px pocket button. */
+.board-links {
+  zoom: 1.2;
+  transition: transform .25s ease;
+}
+/* Both grow on hover like the Add Group button. They are smaller, so they scale more
+   to grow by a similar amount. */
+.board-links:hover, :global(.attachment-button:hover) {
+  transform: scale(1.2);
+}
+/* The same soft shadow as the pocket button, a lighter take on the Add Group shadow. */
+:global(.board-links::part(strip)) {
+  box-shadow: 0px 6px 12px rgb(130 107 58 / 25%);
+}
 :global(.attachment-button:hover) {
     background-color: rgba(0,0,0,.05);
   }

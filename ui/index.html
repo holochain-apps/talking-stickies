@@ -40,6 +40,10 @@
       wal-strip {
         --wal-strip-icon: black;
       }
+      /* wal-strip's tray rule hides the add button's hover color; this restores it. */
+      wal-strip::part(add):hover {
+        background: rgba(0, 0, 0, .05);
+      }
     </style>
 </head>
   <body>
